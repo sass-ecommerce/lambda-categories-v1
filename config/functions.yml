@@ -1,0 +1,20 @@
+# stream-categories no se levanta en local: la dispara el stream de DynamoDB.
+httpCategories:
+  handler: src/http-categories/index.httpCategories
+  description: HTTP handler — gestión de categorías (DynamoDB + copia temporal a Postgres)
+  events:
+    - httpApi:
+        path: /categories
+        method: get
+    - httpApi:
+        path: /categories
+        method: post
+    - httpApi:
+        path: /categories/{id}
+        method: get
+    - httpApi:
+        path: /categories/{id}
+        method: patch
+    - httpApi:
+        path: /categories/{id}
+        method: delete

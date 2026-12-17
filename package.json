@@ -1,0 +1,43 @@
+{
+  "name": "lambda-categories-v1",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node esbuild.config.js",
+    "package": "for dir in .build/*/; do name=$(basename \"$dir\"); zip -j \"${name}.zip\" \"${dir}index.js\" \"${dir}index.js.map\"; done",
+    "dev": "serverless offline start",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json",
+    "lint": "eslint src scripts",
+    "lint:fix": "eslint src scripts --fix",
+    "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\" \"scripts/**/*.ts\"",
+    "format:check": "prettier --check \"src/**/*.ts\" \"test/**/*.ts\" \"scripts/**/*.ts\"",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "backfill": "tsx scripts/backfill-from-postgres.ts"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1191.0",
+    "@aws-sdk/client-eventbridge": "^3.1191.0",
+    "@aws-sdk/client-ssm": "^3.1191.0",
+    "@aws-sdk/lib-dynamodb": "^3.1191.0",
+    "@aws-sdk/util-dynamodb": "^3.996.11",
+    "aws-jwt-verify": "^5.2.1",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.165",
+    "@types/jest": "^30.0.0",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.24.2",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^9.1.2",
+    "jest": "^30.5.2",
+    "prettier": "^3.10.3",
+    "serverless-offline": "^14.8.5",
+    "ts-jest": "^29.4.15",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}

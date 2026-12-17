@@ -1,0 +1,204 @@
+openapi: "3.0.1"
+info:
+  title: "${api_name}"
+  version: "1.0"
+  description: >-
+    Gestión de categorías de la tienda (app de vendedores). Mismo contrato que
+    /api/categories del backend Nest. El token lo valida la Lambda authorizer
+    compartida (lambda-authorizer-v1); los parámetros y las reglas, la Lambda
+    http-categories (formato { code, message, errors } del backend).
+
+x-amazon-apigateway-gateway-responses:
+  UNAUTHORIZED:
+    statusCode: 401
+    responseTemplates:
+      application/json: '{"code": 401, "message": "Invalid or expired token", "errors": null}'
+  ACCESS_DENIED:
+    statusCode: 403
+    responseTemplates:
+      application/json: '{"code": 403, "message": "Forbidden", "errors": null}'
+  MISSING_AUTHENTICATION_TOKEN:
+    # En REST APIs, una ruta inexistente responde 403 "Missing Authentication Token".
+    statusCode: 404
+    responseTemplates:
+      application/json: '{"code": 404, "message": "Resource not found", "errors": null}'
+  RESOURCE_NOT_FOUND:
+    statusCode: 404
+    responseTemplates:
+      application/json: '{"code": 404, "message": "Resource not found", "errors": null}'
+  THROTTLED:
+    statusCode: 429
+    responseTemplates:
+      application/json: '{"code": 429, "message": "Too many requests", "errors": null}'
+  DEFAULT_5XX:
+    responseTemplates:
+      application/json: '{"code": 500, "message": "Internal server error", "errors": null}'
+
+paths:
+  /categories:
+    get:
+      summary: Categorías BASE del tenant con childrenCount
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: data = [{ id, name, slug, childrenCount }]
+        "401":
+          $ref: "#/components/responses/Error"
+        "403":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${lambda_invoke_uri}"
+        passthroughBehavior: when_no_match
+    post:
+      summary: Crea una categoría (BASE, o CHILDREN si trae parentId)
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCategory"
+      responses:
+        "201":
+          description: data = categoría creada
+        "400":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+        "422":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${lambda_invoke_uri}"
+        passthroughBehavior: when_no_match
+
+  /categories/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    get:
+      summary: Subcategorías de la categoría (lista vacía si no existe)
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: data = [{ id, name, slug, childrenCount }]
+        "400":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${lambda_invoke_uri}"
+        passthroughBehavior: when_no_match
+    patch:
+      summary: Cambia nombre y/o slug
+      security:
+        - LambdaAuthorizer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateCategory"
+      responses:
+        "200":
+          description: data = categoría actualizada
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${lambda_invoke_uri}"
+        passthroughBehavior: when_no_match
+    delete:
+      summary: Borrado lógico (falla si tiene subcategorías)
+      security:
+        - LambdaAuthorizer: []
+      responses:
+        "200":
+          description: data = null
+        "404":
+          $ref: "#/components/responses/Error"
+        "409":
+          $ref: "#/components/responses/Error"
+      x-amazon-apigateway-integration:
+        type: aws_proxy
+        # Las integraciones Lambda proxy siempre invocan con POST.
+        httpMethod: POST
+        uri: "${lambda_invoke_uri}"
+        passthroughBehavior: when_no_match
+
+components:
+  securitySchemes:
+    LambdaAuthorizer:
+      type: apiKey
+      name: Authorization
+      in: header
+      x-amazon-apigateway-authtype: custom
+      x-amazon-apigateway-authorizer:
+        type: token
+        authorizerUri: "${authorizer_invoke_uri}"
+        identitySource: method.request.header.Authorization
+        authorizerResultTtlInSeconds: 300
+
+  responses:
+    Error:
+      description: Error con código de negocio
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    CreateCategory:
+      type: object
+      required: [name, slug]
+      properties:
+        parentId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    UpdateCategory:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        slug:
+          type: string
+          maxLength: 255
+          pattern: "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    Error:
+      type: object
+      properties:
+        code:
+          type: integer
+          description: Código de negocio (20-25) o status HTTP
+        message:
+          type: string
+        errors:
+          type: array
+          nullable: true
+          items:
+            type: string

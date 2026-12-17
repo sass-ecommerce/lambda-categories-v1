@@ -1,0 +1,27 @@
+# Solo para desarrollo local (npm run dev). El despliegue real es con Terraform.
+service: lambda-categories
+
+plugins:
+  - serverless-offline
+
+build:
+  esbuild:
+    bundle: true
+    minify: false
+    sourcemap: true
+    target: node24
+    platform: node
+    external:
+      - pg-native
+
+custom:
+  env: ${file(config/dev.yml)}
+  serverless-offline:
+    httpPort: 3008
+
+provider:
+  name: aws
+  runtime: nodejs24.x
+  environment: ${self:custom.env}
+
+functions: ${file(config/functions.yml)}
