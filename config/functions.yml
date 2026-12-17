@@ -1,20 +1,36 @@
+# Una entrada por función de src/functions/ (serverless-offline, solo local).
 # stream-categories no se levanta en local: la dispara el stream de DynamoDB.
-httpCategories:
-  handler: src/http-categories/index.httpCategories
-  description: HTTP handler — gestión de categorías (DynamoDB + copia temporal a Postgres)
+listCategories:
+  handler: src/functions/list-categories/index.handler
   events:
     - httpApi:
         path: /categories
         method: get
-    - httpApi:
-        path: /categories
-        method: post
+
+getCategory:
+  handler: src/functions/get-category/index.handler
+  events:
     - httpApi:
         path: /categories/{id}
         method: get
+
+createCategory:
+  handler: src/functions/create-category/index.handler
+  events:
+    - httpApi:
+        path: /categories
+        method: post
+
+updateCategory:
+  handler: src/functions/update-category/index.handler
+  events:
     - httpApi:
         path: /categories/{id}
         method: patch
+
+deleteCategory:
+  handler: src/functions/delete-category/index.handler
+  events:
     - httpApi:
         path: /categories/{id}
         method: delete

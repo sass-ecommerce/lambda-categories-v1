@@ -51,7 +51,7 @@ paths:
         type: aws_proxy
         # Las integraciones Lambda proxy siempre invocan con POST.
         httpMethod: POST
-        uri: "${lambda_invoke_uri}"
+        uri: "${uris["list-categories"]}"
         passthroughBehavior: when_no_match
     post:
       summary: Crea una categoría (BASE, o CHILDREN si trae parentId)
@@ -76,7 +76,7 @@ paths:
         type: aws_proxy
         # Las integraciones Lambda proxy siempre invocan con POST.
         httpMethod: POST
-        uri: "${lambda_invoke_uri}"
+        uri: "${uris["create-category"]}"
         passthroughBehavior: when_no_match
 
   /categories/{id}:
@@ -100,7 +100,7 @@ paths:
         type: aws_proxy
         # Las integraciones Lambda proxy siempre invocan con POST.
         httpMethod: POST
-        uri: "${lambda_invoke_uri}"
+        uri: "${uris["get-category"]}"
         passthroughBehavior: when_no_match
     patch:
       summary: Cambia nombre y/o slug
@@ -123,7 +123,7 @@ paths:
         type: aws_proxy
         # Las integraciones Lambda proxy siempre invocan con POST.
         httpMethod: POST
-        uri: "${lambda_invoke_uri}"
+        uri: "${uris["update-category"]}"
         passthroughBehavior: when_no_match
     delete:
       summary: Borrado lógico (falla si tiene subcategorías)
@@ -140,7 +140,7 @@ paths:
         type: aws_proxy
         # Las integraciones Lambda proxy siempre invocan con POST.
         httpMethod: POST
-        uri: "${lambda_invoke_uri}"
+        uri: "${uris["delete-category"]}"
         passthroughBehavior: when_no_match
 
 components:

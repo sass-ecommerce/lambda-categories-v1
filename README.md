@@ -1,9 +1,17 @@
 # lambda-categories-v1
 
-Gestión de categorías de la tienda (app de vendedores) en Lambda + API Gateway + DynamoDB. Reemplaza `/api/categories` del backend Nest con el mismo contrato.
+Gestión de categorías de la tienda (app de vendedores) en Lambda + API Gateway + DynamoDB. Reemplaza `/api/categories` del backend Nest con el mismo contrato. Una Lambda por endpoint, según `LAMBDA-ARCHITECTURE.md`:
 
-- `http-categories`: API REST (`GET/POST /categories`, `GET/PATCH/DELETE /categories/{id}`), protegida por `lambda-authorizer-v1`. Escribe en `ctv-tbl-categories-write-<env>` y, temporalmente, copia a Postgres.
-- `stream-categories`: publica `category.created|updated|deleted` en EventBridge a partir del stream de la tabla.
+| Lambda | Ruta |
+| --- | --- |
+| `ctv-categories-list-categories-<env>` | `GET /categories` |
+| `ctv-categories-get-category-<env>` | `GET /categories/{id}` |
+| `ctv-categories-create-category-<env>` | `POST /categories` |
+| `ctv-categories-update-category-<env>` | `PATCH /categories/{id}` |
+| `ctv-categories-delete-category-<env>` | `DELETE /categories/{id}` |
+| `ctv-categories-stream-categories-<env>` | stream de `ctv-tbl-categories-write-<env>` → `category.*` en EventBridge |
+
+Las rutas están protegidas por `lambda-authorizer-v1`. Las escrituras van a `ctv-tbl-categories-write-<env>` y, temporalmente, se copian a Postgres.
 
 ## Desarrollo
 

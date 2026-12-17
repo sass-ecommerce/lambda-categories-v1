@@ -1,14 +1,12 @@
 const esbuild = require('esbuild');
 const fs = require('fs');
 
-// Carpetas de src/ que no son Lambdas (código compartido).
-const NON_LAMBDA_DIRS = new Set(['common', 'shared']);
-
+// Una Lambda por carpeta de src/functions/: .build/<función>/index.js.
 const entryPoints = fs
-  .readdirSync('src', { withFileTypes: true })
-  .filter((d) => d.isDirectory() && !NON_LAMBDA_DIRS.has(d.name))
+  .readdirSync('src/functions', { withFileTypes: true })
+  .filter((d) => d.isDirectory())
   .reduce((acc, { name }) => {
-    acc[`${name}/index`] = `src/${name}/index.ts`;
+    acc[`${name}/index`] = `src/functions/${name}/index.ts`;
     return acc;
   }, {});
 

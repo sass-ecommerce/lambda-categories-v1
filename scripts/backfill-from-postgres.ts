@@ -19,7 +19,8 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, PutCommand, QueryCommand } from '@aws-sdk/lib-dynamodb';
 import { GetParameterCommand, SSMClient } from '@aws-sdk/client-ssm';
 import { Client } from 'pg';
-import { CategoryItem, CategoryType, categorySk, slugSk } from '../src/shared/category.model';
+import { toCategoryItem, toSlugItem } from '../src/data/categories.table';
+import type { Category, CategoryType } from '../src/models/category';
 
 const REGION = process.env.AWS_REGION ?? 'us-east-1';
 
@@ -54,10 +55,8 @@ const getPostgresUrl = async (stage: string): Promise<string> => {
   return url.toString();
 };
 
-const toItem = (row: Row): CategoryItem => ({
+const toCategory = (row: Row): Category => ({
   tenantId: row.tenant_id,
-  sk: categorySk(row.id),
-  entity: 'CATEGORY',
   categoryId: row.id,
   parentId: row.parent_id,
   type: row.type,
@@ -83,7 +82,7 @@ const main = async () => {
   );
   await pg.end();
 
-  const items = rows.map(toItem);
+  const items = rows.map(toCategory).map(toCategoryItem);
   const active = items.filter((item) => !item.deletedAt);
 
   // Un slug activo repetido no se puede reservar dos veces: hay que corregirlo antes.
@@ -107,17 +106,7 @@ const main = async () => {
   for (const item of items) {
     await dynamo.send(new PutCommand({ TableName: table, Item: item }));
     if (!item.deletedAt) {
-      await dynamo.send(
-        new PutCommand({
-          TableName: table,
-          Item: {
-            tenantId: item.tenantId,
-            sk: slugSk(item.slug),
-            entity: 'SLUG',
-            categoryId: item.categoryId,
-          },
-        }),
-      );
+      await dynamo.send(new PutCommand({ TableName: table, Item: toSlugItem(item) }));
     }
   }
 
