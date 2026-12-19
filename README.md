@@ -4,12 +4,12 @@ Gestión de categorías de la tienda (app de vendedores) en Lambda + API Gateway
 
 | Lambda | Ruta |
 | --- | --- |
-| `ctv-categories-list-categories-<env>` | `GET /categories` |
-| `ctv-categories-get-category-<env>` | `GET /categories/{id}` |
-| `ctv-categories-create-category-<env>` | `POST /categories` |
-| `ctv-categories-update-category-<env>` | `PATCH /categories/{id}` |
-| `ctv-categories-delete-category-<env>` | `DELETE /categories/{id}` |
-| `ctv-categories-stream-categories-<env>` | stream de `ctv-tbl-categories-write-<env>` → `category.*` en EventBridge |
+| `ctv-lambda-list-categories-<env>-01` | `GET /categories` |
+| `ctv-lambda-get-category-<env>-01` | `GET /categories/{id}` |
+| `ctv-lambda-create-category-<env>-01` | `POST /categories` |
+| `ctv-lambda-update-category-<env>-01` | `PATCH /categories/{id}` |
+| `ctv-lambda-delete-category-<env>-01` | `DELETE /categories/{id}` |
+| `ctv-lambda-stream-categories-<env>-01` | stream de `ctv-tbl-categories-write-<env>` → `category.*` en EventBridge |
 
 Las rutas están protegidas por `lambda-authorizer-v1`. Las escrituras van a `ctv-tbl-categories-write-<env>` y, temporalmente, se copian a Postgres.
 

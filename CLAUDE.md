@@ -34,13 +34,13 @@ src/
 
 - **Una función no importa de otra.** Lo que usan 2 o más va a `shared/` (p. ej. `childrenOf`, `mirrorOrRollback`).
 - `shared/validation.ts` importa zod: solo lo usan las funciones con body (`create`, `update`). `getCategoryId` está en `http-event.ts` para no sumar zod a las demás.
-- Añadir un endpoint: carpeta en `src/functions/`, entrada en `config/functions.yml`, entrada en el mapa `functions` de `terraform/functions.tf`, su ruta en `terraform/api-gateway.yaml` (`uri: "${uris["<función>"]}"`) y su test en `test/functions/<función>/`.
+- Añadir un endpoint: carpeta en `src/functions/<función>/`, su entrada en `config/functions.yml`, carpeta `terraform/<función>/` (copiar una existente), su `module` en `terraform/main.tf`, su ruta en `terraform/api-gateway.yaml` (`uri: "${uris["<función>"]}"`, y la entrada en `uris` de `api-gateway.tf`) y su test en `test/functions/<función>/`.
 
 ## Diseño
 
 - **Tabla de escritura** `ctv-tbl-categories-write-<env>` (`tenantId` + `sk`): `CATEGORY#<uuid>` (la categoría; `updatedAt`/`deletedAt` solo existen cuando aplican) y `SLUG#<slug>` (reserva: slug único por tenant entre las activas). Alta, cambio de slug y borrado son `TransactWriteItems` (categoría + reserva + `ConditionCheck` del padre). El repositorio traduce las condiciones que fallan a `SlugTakenError`, `ParentNotFoundError` y `CategoryConflictError`; cada handler las convierte en los errores de Nest.
 - **Lecturas**: una `Query` consistente de toda la partición del tenant; árbol y `childrenCount` en memoria (una tienda tiene pocas categorías).
-- **Copia a Postgres** (`postgres.mirror.ts`): en la misma petición, con el mismo UUID, porque Nest products valida, une y tiene FK contra `categories`. Si falla, se revierte el cambio en DynamoDB y se responde 25. **Se elimina cuando products se migre**, junto con `mirror-or-rollback.ts`, la política `postgres_mirror` y el SecureString.
+- **Copia a Postgres** (`postgres.mirror.ts`): en la misma petición, con el mismo UUID, porque Nest products valida, une y tiene FK contra `categories`. Si falla, se revierte el cambio en DynamoDB y se responde 25. **Se elimina cuando products se migre**, junto con `mirror-or-rollback.ts`, `POSTGRES_URL_PARAMETER` de las carpetas de Terraform, el permiso SSM del rol compartido y el SecureString.
 - **Eventos**: las funciones HTTP no publican nada. `stream-categories` traduce el stream al contrato que publicaba Nest (`models/category-event.ts`); **no cambiar** sin actualizar `event-rule-categories` (lambda-users-products-v1). Reintentos: `ReportBatchItemFailures` + bisect, 10 reintentos / 1 h, luego la cola `ctv-sqs-categories-stream-dlq-<env>` (con alarma).
 - **Auth**: `shared/authenticated-user.ts` lee `{ sub, userId, tenantId }` del authorizer; solo en local (`IS_OFFLINE`) valida el token con `local-token.verifier.ts`.
 - **Validación**: esquemas zod con los textos de class-validator; `errors` lista primero `property X should not exist` y luego las reglas que fallan. La app solo muestra `message`.
@@ -56,10 +56,13 @@ Tests: uno por función en `test/functions/<función>/` con `categoriesRepo` y `
 
 ## Infraestructura
 
-- `terraform/modules/lambda-http`: Lambda + **rol IAM propio** + log group + permiso de invocación limitado a su método y ruta. `functions.tf` lo instancia con `for_each` sobre el mapa `functions` (método, ruta, `policies`, memoria, timeout). Las políticas (`dynamodb_read`, `dynamodb_write`, `postgres_mirror`) están en `local.policy_statements`; las variables de entorno se derivan de ellas.
-- Nombres: `ctv-categories-<función>-<env>` (Lambda y rol). Handler siempre `index.handler`.
-- `stream.tf`: Lambda del stream con su rol (leer el stream, publicar en el bus, enviar a la cola de fallidos) y el event source mapping.
-- `api-gateway.tf`/`.yaml`: API REST `ctv-api-categories-admin-<env>`, authorizer en todas las rutas. Las URIs de integración se arman con el nombre de cada Lambda (no con el módulo) para evitar un ciclo con el permiso de invocación.
-- Lee de SSM el ARN del authorizer, el bus de EventBridge y la cola de fallidos; la tabla y su stream, con `data "aws_dynamodb_table"`. La tabla y la cola las crea `ctv-infraestructura-aws`; el authorizer, `lambda-authorizer-v1` (desplegar ambos antes).
+Misma estructura que `lambda-users-products-v1/terraform`:
+
+- **Una carpeta por Lambda** en `terraform/<función>/` (`main.tf`, `variables.tf`, `outputs.tf`), igual que `event-rule-categories`. Cada una usa el módulo compartido `sass-ecommerce/ctv-infraestructura-aws/modules/lambda` (log group + Lambda + `permissions`); en CI el workflow reescribe el `source` a la rama del ambiente. `terraform/main.tf` las instancia.
+- Nombres: `ctv-lambda-<función>-<env>-01`. Handler `index.handler`.
+- **Rol IAM compartido** `ctv-lambda-role-<env>` (SSM `/<env>/ctv/iam/lambda-role-arn`), como en los demás repos. Sus permisos se definen en `ctv-infraestructura-aws/infra/main.tf` (tabla de escritura, stream, cola de fallidos, bus, SecureString de Postgres): un permiso nuevo se agrega ahí, no en este repo. El SecureString usa la clave `aws/ssm`, que permite descifrar vía SSM a cualquier rol de la cuenta: no hace falta `kms:Decrypt` en el rol.
+- Cada Lambda HTTP solo puede ser invocada desde su método y su ruta (`permissions.allow_api_gateway`). Solo `create`, `update` y `delete` reciben `POSTGRES_URL_PARAMETER`.
+- `stream-categories/`: la Lambda del stream y el event source mapping (lee de SSM el bus y la cola de fallidos; la tabla y su stream, con `data "aws_dynamodb_table"`).
+- `api-gateway.tf`/`.yaml`: API REST `ctv-api-categories-admin-<env>`, authorizer en todas las rutas. Lee de SSM el ARN del authorizer. La tabla y la cola las crea `ctv-infraestructura-aws`; el authorizer, `lambda-authorizer-v1` (desplegar ambos antes).
 - La URL de Postgres es un SecureString creado a mano por CLI: `/<env>/ctv/database/postgres-url`.
 - State: `ctv-terraform-state-<env>`, key `lambdas/categories/<env>/terraform.tfstate`. `develop` → dev, `staging` → staging, `main` → prod.

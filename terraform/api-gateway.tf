@@ -8,7 +8,13 @@ locals {
   api_body = templatefile("${path.module}/api-gateway.yaml", {
     api_name = local.api_name
     # Integración de cada ruta con su Lambda: uris["<función>"].
-    uris                  = local.function_invoke_uris
+    uris = {
+      list-categories = module.list_categories.invoke_arn
+      get-category    = module.get_category.invoke_arn
+      create-category = module.create_category.invoke_arn
+      update-category = module.update_category.invoke_arn
+      delete-category = module.delete_category.invoke_arn
+    }
     authorizer_invoke_uri = local.authorizer_invoke_uri
   })
 }
@@ -25,7 +31,13 @@ resource "aws_api_gateway_deployment" "this" {
   rest_api_id = aws_api_gateway_rest_api.this.id
 
   # Publicar la API cuando las Lambdas y sus permisos ya existen.
-  depends_on = [module.http]
+  depends_on = [
+    module.list_categories,
+    module.get_category,
+    module.create_category,
+    module.update_category,
+    module.delete_category,
+  ]
 
   triggers = {
     redeployment = sha1(local.api_body)
@@ -44,7 +56,7 @@ resource "aws_api_gateway_stage" "this" {
   tags = local.tags
 }
 
-# El permiso de invocar cada Lambda lo crea modules/lambda-http, limitado a su ruta.
+# El permiso de invocar cada Lambda está en su carpeta (permissions), limitado a su ruta.
 
 # Permite que esta API invoque el authorizer compartido. El statement_id es
 # propio de esta API: la Lambda authorizer recibe un permiso por cada API que la usa.
