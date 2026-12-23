@@ -8,12 +8,12 @@ locals {
 module "lambda" {
   source = "sass-ecommerce/ctv-infraestructura-aws/modules/lambda"
 
-  function_name    = local.function_name
-  runtime          = "nodejs24.x"
-  handler          = "index.handler"
-  role_arn         = var.role_arn
-  filename         = "${path.module}/../../update-category.zip"
-  source_code_hash = filebase64sha256("${path.module}/../../update-category.zip")
+  function_name      = local.function_name
+  runtime            = "nodejs24.x"
+  handler            = "index.handler"
+  role_arn           = var.role_arn
+  filename           = "${path.module}/../../update-category.zip"
+  source_code_hash   = filebase64sha256("${path.module}/../../update-category.zip")
   memory_size        = 256
   timeout            = 10
   log_retention_days = 7
