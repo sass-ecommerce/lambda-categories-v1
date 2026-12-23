@@ -54,10 +54,6 @@ export interface CategoriesRepository {
   update(current: Category, next: Category): Promise<void>;
   /** Borrado lógico que libera el slug. Lanza CategoryConflictError. */
   softDelete(current: Category, deletedAt: string): Promise<void>;
-  /** Compensación de create (si falla la copia a Postgres). */
-  undoCreate(category: Category): Promise<void>;
-  /** Compensación de softDelete. */
-  undoSoftDelete(previous: Category): Promise<void>;
 }
 
 type TransactItems = NonNullable<TransactWriteCommandInput['TransactItems']>;
@@ -190,36 +186,6 @@ export class DynamoCategoriesRepository implements CategoriesRepository {
       if (failedIndexes(error).length > 0) throw new CategoryConflictError(current.categoryId);
       throw error;
     }
-  }
-
-  async undoCreate(category: Category): Promise<void> {
-    await this.transact([
-      {
-        Delete: {
-          TableName: this.table,
-          Key: { tenantId: category.tenantId, sk: categorySk(category.categoryId) },
-        },
-      },
-      this.releaseSlug(category),
-    ]);
-  }
-
-  async undoSoftDelete(previous: Category): Promise<void> {
-    await this.transact([
-      {
-        Update: {
-          TableName: this.table,
-          Key: { tenantId: previous.tenantId, sk: categorySk(previous.categoryId) },
-          UpdateExpression: previous.updatedAt
-            ? 'SET updatedAt = :updatedAt REMOVE deletedAt'
-            : 'REMOVE deletedAt, updatedAt',
-          ExpressionAttributeValues: previous.updatedAt
-            ? { ':updatedAt': previous.updatedAt }
-            : undefined,
-        },
-      },
-      this.putNew(toSlugItem(previous)),
-    ]);
   }
 
   private putNew(item: CategoryItem | SlugItem): TransactItems[number] {

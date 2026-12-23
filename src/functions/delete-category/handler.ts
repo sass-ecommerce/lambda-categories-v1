@@ -1,10 +1,8 @@
 import { categoriesRepo, CategoryConflictError } from '../../data/categories.repository';
-import { categoriesMirror } from '../../data/postgres.mirror';
 import { requireTenantId } from '../../shared/authenticated-user';
 import { CategoryHasChildrenError, CategoryNotFoundError } from '../../shared/errors';
 import { getCategoryId, HttpEvent } from '../../shared/http-event';
 import { HttpResult, ok, toHttpError } from '../../shared/http-response';
-import { mirrorOrRollback } from '../../shared/mirror-or-rollback';
 
 /**
  * DELETE /categories/{id}: borrado lógico. Falla si tiene subcategorías
@@ -31,13 +29,6 @@ export const handler = async (event: HttpEvent): Promise<HttpResult> => {
       if (error instanceof CategoryConflictError) throw new CategoryNotFoundError(categoryId);
       throw error;
     }
-
-    await mirrorOrRollback(
-      'delete-category',
-      categoryId,
-      () => categoriesMirror.softDelete({ ...current, deletedAt, updatedAt: deletedAt }),
-      () => categoriesRepo.undoSoftDelete(current),
-    );
 
     console.log(`[delete-category] soft-deleted ${categoryId}`);
     return ok('Category deleted successfully', null);
