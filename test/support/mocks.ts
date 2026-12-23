@@ -19,10 +19,6 @@ export const repositoryModule = () => ({
   },
 });
 
-export const mirrorModule = () => ({
-  categoriesMirror: { insert: jest.fn(), update: jest.fn(), softDelete: jest.fn() },
-});
-
 export const category = (overrides: Partial<Category> = {}): Category => ({
   tenantId: TENANT,
   categoryId: ID,

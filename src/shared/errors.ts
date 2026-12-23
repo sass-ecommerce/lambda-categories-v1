@@ -37,13 +37,6 @@ export class TenantRequiredError extends ApiError {
   }
 }
 
-/** Nuevo: falló la escritura y se revirtió (p. ej. no se pudo copiar a Postgres). */
-export class CategoryPersistenceError extends ApiError {
-  constructor() {
-    super(25, 'Failed to save category', null, 500);
-  }
-}
-
 /** Equivale al UnauthorizedException del CognitoJwtGuard de Nest. */
 export class UnauthorizedError extends ApiError {
   constructor() {

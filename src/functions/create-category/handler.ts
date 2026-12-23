@@ -4,14 +4,12 @@ import {
   ParentNotFoundError,
   SlugTakenError,
 } from '../../data/categories.repository';
-import { categoriesMirror } from '../../data/postgres.mirror';
 import type { Category } from '../../models/category';
 import { requireTenantId } from '../../shared/authenticated-user';
 import { toCategoryResponse } from '../../shared/category-response';
 import { CategoryParentNotFoundError, CategorySlugAlreadyExistsError } from '../../shared/errors';
 import { getJsonBody, HttpEvent } from '../../shared/http-event';
 import { created, HttpResult, toHttpError } from '../../shared/http-response';
-import { mirrorOrRollback } from '../../shared/mirror-or-rollback';
 import { parseBody } from '../../shared/validation';
 import { createCategorySchema } from './schema';
 
@@ -40,13 +38,6 @@ export const handler = async (event: HttpEvent): Promise<HttpResult> => {
       }
       throw error;
     }
-
-    await mirrorOrRollback(
-      'create-category',
-      category.categoryId,
-      () => categoriesMirror.insert(category),
-      () => categoriesRepo.undoCreate(category),
-    );
 
     console.log(`[create-category] created ${category.categoryId}`);
     return created('Category created successfully', toCategoryResponse(category));

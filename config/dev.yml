@@ -1,8 +1,7 @@
 STAGE: dev
 REGION: us-east-1
-# Usa las tablas y la base de dev reales (credenciales AWS del shell).
+# Usa las tablas de dev reales (credenciales AWS del shell).
 DYNAMODB_TABLE_CATEGORIES_WRITE: ctv-tbl-categories-write-dev
-POSTGRES_URL_PARAMETER: /dev/ctv/database/postgres-url
 # Solo local: en AWS el token lo valida lambda-authorizer-v1. Exportarlos en el shell:
 #   COGNITO_USER_POOL_ID  ← /dev/ctv/cognito/user-pool-id
 #   COGNITO_CLIENT_ID     ← /dev/ctv/cognito/app-client-id

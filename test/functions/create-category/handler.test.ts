@@ -3,17 +3,14 @@ import {
   ParentNotFoundError,
   SlugTakenError,
 } from '../../../src/data/categories.repository';
-import { categoriesMirror } from '../../../src/data/postgres.mirror';
 import { handler } from '../../../src/functions/create-category';
 import { httpEvent, ID, parse, silenceConsole, TENANT } from '../../support/mocks';
 
 jest.mock('../../../src/data/categories.repository', () =>
   require('../../support/mocks').repositoryModule(),
 );
-jest.mock('../../../src/data/postgres.mirror', () => require('../../support/mocks').mirrorModule());
 
 const repo = jest.mocked(categoriesRepo);
-const mirror = jest.mocked(categoriesMirror);
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -40,7 +37,6 @@ it('crea una categoría BASE, la copia a Postgres y responde 201', async () => {
   });
   const saved = repo.create.mock.calls[0][0];
   expect(saved.categoryId).toBe(body.data.id);
-  expect(mirror.insert).toHaveBeenCalledWith(saved);
 });
 
 it('con parentId crea una subcategoría', async () => {
@@ -89,7 +85,6 @@ it('slug ya usado → 409 código 21', async () => {
     status: 409,
     body: { code: 21, message: "Slug 'ropa' already exists in this tenant", errors: null },
   });
-  expect(mirror.insert).not.toHaveBeenCalled();
 });
 
 it('padre inexistente → 422 código 22', async () => {
@@ -97,14 +92,4 @@ it('padre inexistente → 422 código 22', async () => {
   const { status, body } = await create({ parentId: ID, name: 'Polos', slug: 'polos' });
   expect(status).toBe(422);
   expect(body.code).toBe(22);
-});
-
-it('si falla la copia a Postgres, deshace el alta y responde 500 código 25', async () => {
-  mirror.insert.mockRejectedValue(new Error('connection refused'));
-
-  const { status, body } = await create({ name: 'Ropa', slug: 'ropa' });
-
-  expect(status).toBe(500);
-  expect(body.code).toBe(25);
-  expect(repo.undoCreate).toHaveBeenCalledWith(repo.create.mock.calls[0][0]);
 });

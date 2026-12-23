@@ -3,17 +3,14 @@ import {
   CategoryConflictError,
   SlugTakenError,
 } from '../../../src/data/categories.repository';
-import { categoriesMirror } from '../../../src/data/postgres.mirror';
 import { handler } from '../../../src/functions/update-category';
 import { category, httpEvent, ID, parse, silenceConsole, TENANT } from '../../support/mocks';
 
 jest.mock('../../../src/data/categories.repository', () =>
   require('../../support/mocks').repositoryModule(),
 );
-jest.mock('../../../src/data/postgres.mirror', () => require('../../support/mocks').mirrorModule());
 
 const repo = jest.mocked(categoriesRepo);
-const mirror = jest.mocked(categoriesMirror);
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -38,7 +35,6 @@ it('cambia el nombre, lo copia a Postgres y responde 200', async () => {
   const [current, next] = repo.update.mock.calls[0];
   expect(current).toEqual(category());
   expect(next).toMatchObject({ name: 'Ropa mujer', slug: 'ropa' });
-  expect(mirror.update).toHaveBeenCalledWith(next);
 });
 
 it('body inválido → 400', async () => {
@@ -77,15 +73,4 @@ it('slug ya usado → 409 código 21', async () => {
 it('borrada o cambiada entre la lectura y la escritura → 404', async () => {
   repo.update.mockRejectedValue(new CategoryConflictError(ID));
   expect((await update({ name: 'X' })).status).toBe(404);
-});
-
-it('si falla la copia a Postgres, restaura la versión anterior y responde 500 código 25', async () => {
-  mirror.update.mockRejectedValue(new Error('timeout'));
-
-  const { status, body } = await update({ slug: 'ropa-mujer' });
-
-  expect(status).toBe(500);
-  expect(body.code).toBe(25);
-  const [current, next] = repo.update.mock.calls[0];
-  expect(repo.update).toHaveBeenLastCalledWith(next, current);
 });

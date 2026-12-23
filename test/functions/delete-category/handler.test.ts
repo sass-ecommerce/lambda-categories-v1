@@ -1,15 +1,12 @@
 import { categoriesRepo, CategoryConflictError } from '../../../src/data/categories.repository';
-import { categoriesMirror } from '../../../src/data/postgres.mirror';
 import { handler } from '../../../src/functions/delete-category';
 import { category, httpEvent, ID, OTHER_ID, parse, silenceConsole } from '../../support/mocks';
 
 jest.mock('../../../src/data/categories.repository', () =>
   require('../../support/mocks').repositoryModule(),
 );
-jest.mock('../../../src/data/postgres.mirror', () => require('../../support/mocks').mirrorModule());
 
 const repo = jest.mocked(categoriesRepo);
-const mirror = jest.mocked(categoriesMirror);
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -38,7 +35,6 @@ it('borrado lógico, copia a Postgres y data null', async () => {
   });
   const [deleted, deletedAt] = repo.softDelete.mock.calls[0];
   expect(deleted).toEqual(current);
-  expect(mirror.softDelete).toHaveBeenCalledWith({ ...current, deletedAt, updatedAt: deletedAt });
 });
 
 it('con subcategorías activas → 409 código 23', async () => {
@@ -66,16 +62,4 @@ it('borrada entre la lectura y la escritura → 404', async () => {
 it('id que no es UUID → 400', async () => {
   expect((await remove('abc')).status).toBe(400);
   expect(repo.listByTenant).not.toHaveBeenCalled();
-});
-
-it('si falla la copia a Postgres, restaura la categoría y responde 500 código 25', async () => {
-  const current = category();
-  repo.listByTenant.mockResolvedValue([current]);
-  mirror.softDelete.mockRejectedValue(new Error('timeout'));
-
-  const { status, body } = await remove();
-
-  expect(status).toBe(500);
-  expect(body.code).toBe(25);
-  expect(repo.undoSoftDelete).toHaveBeenCalledWith(current);
 });

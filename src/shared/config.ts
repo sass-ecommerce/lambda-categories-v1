@@ -16,10 +16,6 @@ export const config = {
   get categoriesTable(): string {
     return requireEnv('DYNAMODB_TABLE_CATEGORIES_WRITE');
   },
-  /** TEMPORAL: SecureString con la URL de Postgres (/<env>/ctv/database/postgres-url). */
-  get postgresUrlParameter(): string {
-    return requireEnv('POSTGRES_URL_PARAMETER');
-  },
   get eventBusArn(): string {
     return requireEnv('EVENT_BUS_ARN');
   },
