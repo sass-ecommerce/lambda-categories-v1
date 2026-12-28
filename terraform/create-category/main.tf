@@ -24,14 +24,5 @@ module "lambda" {
     DYNAMODB_TABLE_CATEGORIES_WRITE = local.dynamodb_table_categories_write
   }
 
-  # Solo su método y su ruta de la API pueden invocarla.
-  permissions = {
-    allow_api_gateway = {
-      action     = "lambda:InvokeFunction"
-      principal  = "apigateway.amazonaws.com"
-      source_arn = "${var.api_execution_arn}/*/POST/categories"
-    }
-  }
-
   tags = var.tags
 }
