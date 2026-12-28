@@ -12,5 +12,6 @@ output "lambda_names" {
     module.update_category.lambda_name,
     module.delete_category.lambda_name,
     module.stream_categories.lambda_name,
+    module.list_store_categories.lambda_name,
   ]
 }
