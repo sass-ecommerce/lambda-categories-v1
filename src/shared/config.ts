@@ -16,6 +16,10 @@ export const config = {
   get categoriesTable(): string {
     return requireEnv('DYNAMODB_TABLE_CATEGORIES_WRITE');
   },
+  /** ctv-tbl-categories-read-<env> (la llena lambda-event-rule-v1; solo lectura, para /store). */
+  get categoriesReadTable(): string {
+    return requireEnv('DYNAMODB_TABLE_CATEGORIES_READ');
+  },
   get eventBusArn(): string {
     return requireEnv('EVENT_BUS_ARN');
   },
