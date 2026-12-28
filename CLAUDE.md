@@ -13,9 +13,12 @@ Migración a serverless del módulo `categories` de `backend-chapa-tu-venta` (Ne
 | `create-category` | `POST /categories` | 201, la categoría (forma de la entidad TypeORM de Nest) |
 | `update-category` | `PATCH /categories/{id}` | 200, la categoría (solo `name`/`slug`) |
 | `delete-category` | `DELETE /categories/{id}` | 200, `data: null` (borrado lógico; 409 si tiene subcategorías activas) |
+| `list-store-categories` | `GET /store/categories` (pública) | 200, `{ items }`: solo las que tienen productos activos; query `tenantId` |
 | `stream-categories` | stream de la tabla de escritura | publica `category.*` en EventBridge |
 
 Errores de negocio: 20 (404), 21 slug repetido (409), 22 padre inexistente (422), 23 tiene subcategorías (409); nuevo: 24 usuario sin tienda (403). (25, escritura revertida, ya no existe: era de la copia a Postgres.)
+
+**Tienda pública** (`*store*`, la usa customer-web): sin token, así que nunca debe exponer datos internos. Responde solo los campos de `models/store-category.ts`. Lee `ctv-tbl-categories-read-<env>`, que llena `event-rule-categories` (`lambda-event-rule-v1`); el ítem guardado está en `test/data/store-categories.reader.test.ts`, igual que en el contrato de ese repo. La ruta y su permiso de invocación están en `ctv-infrastructure-api-01`, no aquí.
 
 ## Estructura
 
