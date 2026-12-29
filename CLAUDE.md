@@ -36,7 +36,7 @@ src/
 
 - **Una función no importa de otra.** Lo que usan 2 o más va a `shared/` (p. ej. `childrenOf`).
 - `shared/validation.ts` importa zod: solo lo usan las funciones con body (`create`, `update`). `getCategoryId` está en `http-event.ts` para no sumar zod a las demás.
-- Añadir un endpoint: carpeta en `src/functions/<función>/`, su entrada en `config/functions.yml`, carpeta `terraform/<función>/` (copiar una existente), su `module` en `terraform/main.tf`, su ruta en `terraform/api-gateway.yaml` (`uri: "${uris["<función>"]}"`, y la entrada en `uris` de `api-gateway.tf`) y su test en `test/functions/<función>/`.
+- Añadir un endpoint: carpeta en `src/functions/<función>/`, su entrada en `config/functions.yml`, carpeta `terraform/<función>/` (copiar una existente), su `module` en `terraform/main.tf` y su test en `test/functions/<función>/`. Su ruta va en `ctv-infrastructure-api-01`.
 
 ## Diseño
 
@@ -63,8 +63,7 @@ Misma estructura que los demás repos `lambda-*-v1`:
 - **Una carpeta por Lambda** en `terraform/<función>/` (`main.tf`, `variables.tf`, `outputs.tf`), igual que `event-rule-categories`. Cada una usa el módulo compartido `sass-ecommerce/ctv-infraestructura-aws/modules/lambda` (log group + Lambda + `permissions`); en CI el workflow reescribe el `source` a la rama del ambiente. `terraform/main.tf` las instancia.
 - Nombres: `ctv-lambda-<función>-<env>-01`. Handler `index.handler`.
 - **Rol IAM compartido** `ctv-lambda-role-<env>` (SSM `/<env>/ctv/iam/lambda-role-arn`), como en los demás repos. Sus permisos se definen en `ctv-infraestructura-aws/infra/main.tf` (tabla de escritura, stream, cola de fallidos, bus): un permiso nuevo se agrega ahí, no en este repo.
-- Cada Lambda HTTP solo puede ser invocada desde su método y su ruta (`permissions.allow_api_gateway`).
 - `stream-categories/`: la Lambda del stream y el event source mapping (lee de SSM el bus y la cola de fallidos; la tabla y su stream, con `data "aws_dynamodb_table"`).
-- `api-gateway.tf`/`.yaml`: API REST `ctv-api-categories-admin-<env>`, authorizer en todas las rutas. Lee de SSM el ARN del authorizer. La tabla y la cola las crea `ctv-infraestructura-aws`; el authorizer, `lambda-authorizer-v1` (desplegar ambos antes).
+- Las rutas `/admin/categories` están en la API única, `ctv-infrastructure-api-01` (`terraform/openapi/admin/categories.yaml`): authorizer, contrato y permiso de invocación. Orden de despliegue: primero la Lambda, después su ruta. La tabla y la cola las crea `ctv-infraestructura-aws` (desplegar antes).
 - La carga inicial lee la URL de Postgres del SecureString creado a mano por CLI: `/<env>/ctv/database/postgres-url`.
 - State: `ctv-terraform-state-<env>`, key `lambdas/categories/<env>/terraform.tfstate`. `develop` → dev, `staging` → staging, `main` → prod.

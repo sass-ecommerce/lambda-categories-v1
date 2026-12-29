@@ -1,8 +1,3 @@
-output "api_categories_admin_base_url" {
-  description = "URL base del API de gestión de categorías (<base>/categories, ...)"
-  value       = aws_api_gateway_stage.this.invoke_url
-}
-
 output "lambda_names" {
   description = "Lambdas del repositorio"
   value = [

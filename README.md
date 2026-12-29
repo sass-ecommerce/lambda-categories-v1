@@ -26,6 +26,6 @@ Carga inicial desde Postgres: `npm run backfill -- --stage dev` (simulación) y 
 
 ## Despliegue
 
-GitHub Actions + Terraform: `develop` → dev, `staging` → staging, `main` → prod. Requiere antes `ctv-infraestructura-aws` (tablas, stream, cola) y `lambda-authorizer-v1` en el mismo ambiente. La carga inicial necesita el SecureString `/<env>/ctv/database/postgres-url`. La URL del API queda en el output `api_categories_admin_base_url`.
+GitHub Actions + Terraform: `develop` → dev, `staging` → staging, `main` → prod. Requiere antes `ctv-infraestructura-aws` (tablas, stream, cola) y `lambda-authorizer-v1` en el mismo ambiente. La carga inicial necesita el SecureString `/<env>/ctv/database/postgres-url`. Las rutas HTTP están en la API única, `ctv-infrastructure-api-01`.
 
 Ver `CLAUDE.md` para el diseño completo.
