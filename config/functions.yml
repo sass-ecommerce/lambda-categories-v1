@@ -34,3 +34,10 @@ deleteCategory:
     - httpApi:
         path: /categories/{id}
         method: delete
+
+listStoreCategories:
+  handler: src/functions/list-store-categories/index.handler
+  events:
+    - httpApi:
+        path: /store/categories
+        method: get

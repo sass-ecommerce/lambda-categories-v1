@@ -9,6 +9,7 @@ Gestión de categorías de la tienda (app de vendedores) en Lambda + API Gateway
 | `ctv-lambda-create-category-<env>-01` | `POST /categories` |
 | `ctv-lambda-update-category-<env>-01` | `PATCH /categories/{id}` |
 | `ctv-lambda-delete-category-<env>-01` | `DELETE /categories/{id}` |
+| `ctv-lambda-list-store-categories-<env>-01` | `GET /store/categories` (pública) |
 | `ctv-lambda-stream-categories-<env>-01` | stream de `ctv-tbl-categories-write-<env>` → `category.*` en EventBridge |
 
 Las rutas están protegidas por `lambda-authorizer-v1`. Las escrituras van a `ctv-tbl-categories-write-<env>`.
