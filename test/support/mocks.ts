@@ -34,18 +34,20 @@ interface EventOptions {
   id?: string;
   body?: unknown;
   rawBody?: string;
+  query?: Record<string, string>;
   /** null = sin contexto del authorizer. */
   authorizer?: Record<string, string> | null;
 }
 
 /** Evento de API Gateway REST (v1) como lo entrega AWS después del authorizer. */
-export const httpEvent = ({ id, body, rawBody, authorizer }: EventOptions = {}) =>
+export const httpEvent = ({ id, body, rawBody, query, authorizer }: EventOptions = {}) =>
   ({
     httpMethod: 'GET',
     resource: '/categories',
     path: '/categories',
     headers: {},
     pathParameters: id === undefined ? null : { id },
+    queryStringParameters: query ?? null,
     body: rawBody ?? (body === undefined ? null : JSON.stringify(body)),
     isBase64Encoded: false,
     requestContext:
