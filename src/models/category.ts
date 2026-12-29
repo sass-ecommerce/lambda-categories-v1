@@ -39,3 +39,9 @@ export interface CategoryTreeResponse {
   slug: string;
   childrenCount: number;
 }
+
+/** Fila del listado de todos los niveles (GET /categories?all=true). */
+export interface CategoryNodeResponse extends CategoryTreeResponse {
+  /** null en las categorías BASE. */
+  parentId: string | null;
+}

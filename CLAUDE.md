@@ -8,7 +8,7 @@ Migración a serverless del módulo `categories` de `backend-chapa-tu-venta` (Ne
 
 | Función (`src/functions/`) | Ruta | Respuesta |
 | --- | --- | --- |
-| `list-categories` | `GET /categories` | 200, BASE activas por `createdAt` con `childrenCount` |
+| `list-categories` | `GET /categories` | 200, BASE activas por `createdAt` con `childrenCount`. Con `?all=true` (panel web), todos los niveles y su `parentId` |
 | `get-category` | `GET /categories/{id}` | 200, subcategorías activas (`[]` si el id no existe, como Nest) |
 | `create-category` | `POST /categories` | 201, la categoría (forma de la entidad TypeORM de Nest) |
 | `update-category` | `PATCH /categories/{id}` | 200, la categoría (solo `name`/`slug`) |
